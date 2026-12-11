@@ -1,0 +1,80 @@
+{
+  "faktura-01-klasyczna.pdf": {
+    "number": "FV/2026/12/001",
+    "issueDate": "2026-12-01",
+    "sellerNIP": "5261040828",
+    "buyerNIP": "5213013578",
+    "net": 3500.0,
+    "vat": 625.0,
+    "gross": 4125.0,
+    "currency": "PLN",
+    "sellerName": "Nordwind Serwis Sp. z o.o.",
+    "buyerName": "Zakład Produkcyjny Kowalczyk",
+    "dueDate": "2026-12-15"
+  },
+  "faktura-02-uslugi.pdf": {
+    "number": "2026/0456",
+    "issueDate": "2026-11-20",
+    "sellerNIP": "6751008927",
+    "buyerNIP": "5213013578",
+    "net": 6400.0,
+    "vat": 1472.0,
+    "gross": 7872.0,
+    "currency": "PLN",
+    "sellerName": "Studio Projektowe Lemańska",
+    "buyerName": "Gmina Miejska Wisła",
+    "dueDate": "2026-12-04"
+  },
+  "faktura-03-hurt.pdf": {
+    "number": "FA/2026/11/118",
+    "issueDate": "2026-11-28",
+    "sellerNIP": "5261040828",
+    "buyerNIP": "6751008927",
+    "net": 1460.0,
+    "vat": 335.8,
+    "gross": 1795.8,
+    "currency": "PLN",
+    "sellerName": "Hurtownia Elektryczna Iskra Sp. J.",
+    "buyerName": "Elektro-Montaż Wiśniewski",
+    "dueDate": "2026-12-12"
+  },
+  "faktura-04-bledy-nip.pdf": {
+    "number": "FV/2026/12/007",
+    "issueDate": "2026-12-03",
+    "sellerNIP": "5261040821",
+    "buyerNIP": "5213013578",
+    "net": 2500.0,
+    "vat": 575.0,
+    "gross": 3075.0,
+    "currency": "PLN",
+    "sellerName": "Pracownia Stolarska Dąbrowski",
+    "buyerName": "Restauracja Pod Lipą",
+    "dueDate": "2026-12-17",
+    "_expectWarning": "nip_sprzedawcy_bledny"
+  },
+  "faktura-05-niezgodna-suma.pdf": {
+    "number": "FV 2026 12 009",
+    "issueDate": "2026-12-05",
+    "sellerNIP": "5261040828",
+    "buyerNIP": "6751008927",
+    "net": 2000.0,
+    "vat": 460.0,
+    "gross": 2460.0,
+    "currency": "PLN",
+    "sellerName": "Drukarnia Offsetowa Kolor-Print",
+    "buyerName": "Agencja Reklamowa Piksel",
+    "dueDate": "2026-12-19",
+    "_expectWarning": "suma_pozycji"
+  },
+  "skan-01-ocr.pdf": {
+    "number": "FV/2026/12/021",
+    "issueDate": "2026-12-08",
+    "sellerNIP": "5261040828",
+    "buyerNIP": "5213013578",
+    "net": 1570.0,
+    "vat": 361.1,
+    "gross": 1931.1,
+    "currency": "PLN",
+    "_ocr": true
+  }
+}

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Test end-to-end ekstraktora (pdf.js w przeglądarce)</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 24px; background: #0b0f14; color: #e6edf3; }
+  table { border-collapse: collapse; font-size: 14px; margin-top: 12px; }
+  th, td { border: 1px solid #24313f; padding: 6px 10px; text-align: left; }
+  .pass { color: #7ee787; } .fail { color: #f87171; }
+  pre { background: #141d27; padding: 10px; border-radius: 8px; }
+</style>
+</head>
+<body>
+<h1>Test end-to-end</h1>
+<p>Ten plik uruchamia prawdziwy potok przeglądarkowy: pdf.js → buildText → parser, na 5 fakturach z <code>tests/faktury/</code>.</p>
+<div id="out">Uruchamiam…</div>
+<script src="../assets/core.js"></script>
+<script src="../vendor/pdfjs/pdf.min.js"></script>
+<script>
+(function () {
+  var C = window.FakturyCore;
+  pdfjsLib.GlobalWorkerOptions.workerSrc = '../vendor/pdfjs/pdf.worker.min.js';
+  var out = document.getElementById('out');
+  var lines = [];
+  var pass = 0, fail = 0;
+
+  function log(ok, text) {
+    if (ok) pass++; else fail++;
+    lines.push('<div class="' + (ok ? 'pass' : 'fail') + '">' + (ok ? 'PASS' : 'FAIL') + ' ' + text + '</div>');
+  }
+  function same(a, b) {
+    if (a == null || b == null) return a === b;
+    return Math.abs(Number(a) - Number(b)) < 0.005;
+  }
+
+  fetch('faktury/expected.json').then(function (r) { return r.json(); }).then(function (expected) {
+    var files = Object.keys(expected).filter(function (f) { return !expected[f]._ocr; });
+    return files.reduce(function (chain, file) {
+      return chain.then(function () {
+        return fetch('faktury/' + file).then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
+          return pdfjsLib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
+        }).then(function (doc) {
+          return doc.getPage(1).then(function (page) {
+            return page.getTextContent({ disableCombineTextItems: true });
+          }).then(function (tc) {
+            var inv = C.parseInvoiceText(C.buildText(tc.items));
+            var exp = expected[file];
+            var fields = ['number', 'issueDate', 'sellerNIP', 'buyerNIP', 'net', 'vat', 'gross', 'currency'];
+            var bad = fields.filter(function (f) {
+              if (f === 'net' || f === 'vat' || f === 'gross') return !same(inv[f], exp[f]);
+              return inv[f] !== exp[f];
+            });
+            log(bad.length === 0, file + ' — pola kluczowe' + (bad.length ? ' (błędne: ' + bad.join(', ') + ')' : ''));
+            return doc.destroy();
+          });
+        });
+      });
+    }, Promise.resolve());
+  }).then(function () {
+    out.innerHTML = lines.join('') +
+      '<p><strong>Wynik: ' + pass + ' zdane, ' + fail + ' niezdane</strong></p>';
+    document.title = (fail ? 'FAIL ' : 'PASS ') + pass + '/' + (pass + fail);
+  }).catch(function (e) {
+    out.innerHTML = '<pre class="fail">Błąd: ' + (e && e.message ? e.message : e) + '</pre>';
+    document.title = 'ERROR';
+  });
+})();
+</script>
+</body>
+</html>
