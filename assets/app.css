@@ -3,6 +3,18 @@
 /* Atrybut hidden musi wygrywać z display: flex/grid ustawionym w klasach. */
 [hidden] { display: none !important; }
 
+/* Motyw wspólny nie zmienia kolorów akcentów w trybie jasnym, a na białym tle
+   jasna zieleń i bursztyn nie mają wymaganego kontrastu. Dlatego tutaj. */
+@media (prefers-color-scheme: light) {
+  :root {
+    --accent: #1d5cba;
+    --accent-2: #16702f;
+    --warn: #7a4c00;
+    --danger: #a81f18;
+  }
+  .brand .mark { color: #fff; }
+}
+
 .sr-only {
   position: absolute;
   width: 1px; height: 1px;
@@ -89,7 +101,7 @@
 .dz-icon { color: var(--accent); margin-bottom: 6px; }
 .dz-title { margin: 0; font-size: 18px; font-weight: 600; color: var(--text); }
 .dz-sub { margin: 0; font-size: 14px; }
-.dz-hint { margin: 6px 0 0; font-size: 13px; opacity: .85; }
+.dz-hint { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
 
 .options {
   display: flex;
