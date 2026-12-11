@@ -1,5 +1,8 @@
 /* app.css - warstwa aplikacji nad wspólnym motywem theme.css */
 
+/* Atrybut hidden musi wygrywać z display: flex/grid ustawionym w klasach. */
+[hidden] { display: none !important; }
+
 .sr-only {
   position: absolute;
   width: 1px; height: 1px;
