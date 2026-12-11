@@ -7,8 +7,8 @@
 <meta name="description" content="Wrzuć faktury PDF i pobierz numer, NIP, daty i kwoty jako JSON lub CSV. Wszystko liczy się w przeglądarce, pliki nie są nigdzie wysyłane.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f14">
-<link rel="stylesheet" href="assets/theme.css?v=2">
-<link rel="stylesheet" href="assets/app.css?v=2">
+<link rel="stylesheet" href="assets/theme.css?v=3">
+<link rel="stylesheet" href="assets/app.css?v=3">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -49,7 +49,7 @@
       <p class="dz-title">Przeciągnij faktury PDF tutaj</p>
       <p class="dz-sub">albo kliknij, żeby wybrać pliki</p>
       <p id="drop-hint" class="dz-hint">PDF z warstwą tekstową. Skany wymagają trybu OCR.</p>
-      <input id="file-input" type="file" accept="application/pdf,.pdf" multiple class="sr-only">
+      <input id="file-input" type="file" accept="application/pdf,.pdf" multiple class="sr-only" aria-label="Wybierz pliki PDF">
     </div>
 
     <div class="options">
@@ -175,7 +175,7 @@
   <span>Statyczna strona, zero backendu. <a href="https://github.com/Szkrobol/ekstraktor-faktur">Kod na GitHubie</a>.</span>
 </footer>
 
-<script src="assets/core.js?v=2" defer></script>
-<script src="assets/app.js?v=2" defer></script>
+<script src="assets/core.js?v=3" defer></script>
+<script src="assets/app.js?v=3" defer></script>
 </body>
 </html>

@@ -351,6 +351,7 @@
       type: 'text',
       class: col.cls,
       id: idPrefix + '-' + col.key,
+      'aria-label': col.label + ' — ' + (inv.file || 'faktura'),
       inputmode: col.type === 'amount' ? 'decimal' : 'text',
       autocomplete: 'off'
     });
