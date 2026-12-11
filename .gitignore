@@ -1,0 +1,29 @@
+# sekrety
+.env
+.env.local
+*.key
+*.pem
+
+# system
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# edytory
+.vscode/
+.idea/
+*.swp
+
+# build i cache
+node_modules/
+dist/
+build/
+__pycache__/
+*.pyc
+.cache/
+tmp/
+out/
+
+# dane lokalne
+*.log
+dane-lokalne/
