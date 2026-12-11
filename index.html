@@ -3,44 +3,179 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ekstraktor faktur PDF</title>
-<meta name="description" content="Wrzucasz fakturę PDF, dostajesz JSON/CSV z NIP, datami, kwotami i pozycjami. Wszystko lokalnie w przeglądarce.">
+<title>Ekstraktor faktur PDF — dane z faktur do JSON i CSV, lokalnie w przeglądarce</title>
+<meta name="description" content="Wrzuć faktury PDF i pobierz numer, NIP, daty i kwoty jako JSON lub CSV. Wszystko liczy się w przeglądarce, pliki nie są nigdzie wysyłane.">
 <meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f14">
 <link rel="stylesheet" href="assets/theme.css">
+<link rel="stylesheet" href="assets/app.css">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 </head>
 <body>
-<main class="wrap">
-  <header class="hero">
-    <div class="brand"><span class="mark">TS</span> Szkrobol · projekt</div>
-    <h1>Ekstraktor faktur PDF</h1>
-    <p class="lead">Wrzucasz fakturę PDF, dostajesz JSON/CSV z NIP, datami, kwotami i pozycjami. Wszystko lokalnie w przeglądarce.</p>
-    <div class="badges">
-      <span class="badge wip">w budowie</span>
-      <span class="badge">bez zależności od Base44</span>
-      <span class="badge">GitHub Pages</span>
-      <span class="badge">MIT</span>
-    </div>
-  </header>
+<a class="skip-link" href="#main">Przejdź do treści</a>
 
-  <section class="card">
-    <h2>Co tu będzie</h2>
-    <p>To jest szkielet repozytorium. Aplikacja powstaje w sesji-orchestratorze, zgodnie z briefem i kryteriami akceptacji.</p>
-    <h3>Dokumenty</h3>
-    <ul>
-      <li><a href="https://github.com/Szkrobol/ekstraktor-faktur/blob/main/BRIEF.md">BRIEF.md</a> — zakres, ekrany, kryteria akceptacji</li>
-      <li><a href="https://github.com/Szkrobol/ekstraktor-faktur/blob/main/README.md">README.md</a> — jak uruchomić i wdrożyć</li>
-      <li><a href="https://github.com/Szkrobol/ekstraktor-faktur/issues/1">Issue #1</a> — zadanie orchestratora</li>
-    </ul>
-    <div class="btn-row">
-      <a class="btn primary" href="https://github.com/Szkrobol/ekstraktor-faktur">Repozytorium</a>
-      <a class="btn" href="https://github.com/Szkrobol/ekstraktor-faktur/blob/main/BRIEF.md">Brief</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><span class="mark" aria-hidden="true">TS</span> Szkrobol · projekt</div>
+    <nav class="topnav" aria-label="Skróty">
+      <a href="#jak-to-dziala">Jak to działa</a>
+      <a href="https://github.com/Szkrobol/ekstraktor-faktur">Kod</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+
+  <section class="hero">
+    <h1>Ekstraktor faktur PDF</h1>
+    <p class="lead">Wrzucasz faktury PDF, dostajesz tabelę z numerem, NIP-ami, datami i kwotami. Eksport do JSON i CSV. Pliki zostają na Twoim komputerze: nic nie jest wysyłane na żaden serwer.</p>
+    <div class="badges">
+      <span class="badge ok">bez wysyłki danych</span>
+      <span class="badge">pdf.js lokalnie</span>
+      <span class="badge">walidacja NIP</span>
+      <span class="badge">MIT</span>
     </div>
   </section>
 
-  <footer>
-    <span>Tymoteusz Szkrobol · 11.12.2026</span>
-    <span>Działa bez Base44: statyczny hosting, zero encji i backendów.</span>
-  </footer>
+  <!-- 1. Upuszczanie plików -->
+  <section class="panel" aria-labelledby="upload-title">
+    <h2 id="upload-title" class="sr-only">Wczytaj faktury</h2>
+    <div id="dropzone" class="dropzone" tabindex="0" role="button"
+         aria-describedby="drop-hint">
+      <svg class="dz-icon" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false">
+        <path d="M24 6v22m0-22l-8 8m8-8l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M8 30v6a6 6 0 0 0 6 6h20a6 6 0 0 0 6-6v-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <p class="dz-title">Przeciągnij faktury PDF tutaj</p>
+      <p class="dz-sub">albo kliknij, żeby wybrać pliki</p>
+      <p id="drop-hint" class="dz-hint">PDF z warstwą tekstową. Skany wymagają trybu OCR.</p>
+      <input id="file-input" type="file" accept="application/pdf,.pdf" multiple class="sr-only">
+    </div>
+
+    <div class="options">
+      <label class="check">
+        <input type="checkbox" id="ocr-toggle">
+        <span>Tryb OCR dla skanów <span class="tag">eksperymentalny</span></span>
+      </label>
+      <button type="button" class="btn ghost" id="sample-btn">Wczytaj przykładowe faktury</button>
+    </div>
+  </section>
+
+  <!-- Kolejka -->
+  <section class="panel" id="queue-panel" aria-labelledby="queue-title" hidden>
+    <h2 id="queue-title">Kolejka</h2>
+    <ul id="queue" class="queue"></ul>
+  </section>
+
+  <!-- 2. Podsumowanie -->
+  <section id="summary-panel" class="summary" aria-label="Podsumowanie" hidden>
+    <div class="tile"><span class="tile-label">Faktury</span><strong id="sum-count">0</strong></div>
+    <div class="tile"><span class="tile-label">Pewne</span><strong id="sum-ok" class="ok">0</strong></div>
+    <div class="tile"><span class="tile-label">Do sprawdzenia</span><strong id="sum-review" class="warn">0</strong></div>
+    <div class="tile"><span class="tile-label">Błędy</span><strong id="sum-error" class="danger">0</strong></div>
+    <div class="tile"><span class="tile-label">Duplikaty</span><strong id="sum-dup">0</strong></div>
+    <div class="tile wide"><span class="tile-label">Suma brutto</span><strong id="sum-gross">—</strong></div>
+  </section>
+
+  <!-- 3. Tabela wyników -->
+  <section class="panel" id="results-panel" aria-labelledby="results-title" hidden>
+    <div class="results-head">
+      <h2 id="results-title">Wyniki</h2>
+      <div class="filters" role="group" aria-label="Filtr wyników">
+        <button type="button" class="chip is-active" data-filter="all">Wszystkie <span class="chip-n" id="n-all">0</span></button>
+        <button type="button" class="chip" data-filter="review">Do sprawdzenia <span class="chip-n" id="n-review">0</span></button>
+        <button type="button" class="chip" data-filter="error">Błędy <span class="chip-n" id="n-error">0</span></button>
+        <button type="button" class="chip" data-filter="dup">Duplikaty <span class="chip-n" id="n-dup">0</span></button>
+      </div>
+    </div>
+
+    <div class="results-tools">
+      <label class="search">
+        <span class="sr-only">Szukaj w wynikach</span>
+        <input type="search" id="search" placeholder="Szukaj: numer, NIP, kontrahent…" autocomplete="off">
+      </label>
+      <div class="export-row">
+        <button type="button" class="btn primary" id="export-json">Pobierz JSON</button>
+        <button type="button" class="btn" id="export-csv">Pobierz CSV</button>
+        <button type="button" class="btn ghost" id="copy-json">Kopiuj JSON</button>
+      </div>
+    </div>
+
+    <p class="hint-line">Kliknij pole, żeby poprawić wartość. Zmiany przeliczają walidację od razu. Wiersz z podglądem otworzysz przyciskiem „Podgląd”.</p>
+
+    <div id="results-table-wrap" class="table-wrap"></div>
+    <ul id="results-cards" class="cards" hidden></ul>
+    <p id="no-results" class="empty" hidden>Nic nie pasuje do filtra.</p>
+
+    <details class="ref-import">
+      <summary>Porównaj z listą faktur (import JSON lub CSV)</summary>
+      <p class="hint-line">Wczytaj wcześniejszy eksport z tego narzędzia albo plik CSV z kolumnami „Numer faktury”, „NIP sprzedawcy”, „Brutto”. Pozycje z listy zostaną oznaczone jako duplikaty.</p>
+      <input type="file" id="ref-input" accept=".json,.csv,application/json,text/csv">
+      <p id="ref-status" class="hint-line" role="status"></p>
+    </details>
+  </section>
+
+  <!-- 4. Eksport i podsumowanie / jak działa -->
+  <section class="panel" id="jak-to-dziala" aria-labelledby="how-title">
+    <h2 id="how-title">Jak to działa</h2>
+    <ol class="steps">
+      <li><strong>Tekst z PDF-a.</strong> pdf.js (lokalnie z <code>vendor/</code>) odczytuje warstwę tekstową i układ strony: wiersze i kolumny.</li>
+      <li><strong>Heurystyki.</strong> Reguły szukają etykiet: „Sprzedawca”, „Nabywca”, „Data wystawienia”, „Razem do zapłaty”, tabeli stawek VAT i pozycji faktury.</li>
+      <li><strong>Walidacja.</strong> Suma kontrolna NIP, kontrola netto + VAT = brutto, suma pozycji kontra netto, duplikaty po numerze i NIP-ie.</li>
+      <li><strong>Eksport.</strong> JSON do dalszej obróbki, CSV z BOM i średnikiem, żeby Excel w polskiej lokalizacji otworzył plik bez importu.</li>
+    </ol>
+
+    <h3>Co narzędzie robi, a czego nie</h3>
+    <ul class="limits">
+      <li>Przyspiesza przepisywanie danych, nie zastępuje księgowego. Pola oznaczone jako „do sprawdzenia” wymagają oka człowieka.</li>
+      <li>Poza zakresem: księgowanie, KSeF, integracje z systemami FK, paragony, faktury zagraniczne.</li>
+      <li>Nie wysyła plików nigdzie: nie ma backendu, konta ani analityki. Jedyne żądania sieciowe to pliki własnej aplikacji (HTML, CSS, JS, biblioteki z <code>vendor/</code>).</li>
+      <li>Tryb OCR (tesseract.js z <code>vendor/</code>) jest eksperymentalny: działa offline, ale na skanach jakość zależy od jakości obrazu.</li>
+    </ul>
+  </section>
+
+  <section class="panel privacy" aria-labelledby="priv-title">
+    <h2 id="priv-title">Prywatność w jednym zdaniu</h2>
+    <p>Faktury nie opuszczają Twojego urządzenia: nie ma serwera, do którego mogłyby trafić. Możesz wyłączyć internet po wczytaniu strony i narzędzie dalej będzie działać.</p>
+  </section>
 </main>
+
+<!-- Podgląd faktury -->
+<aside id="preview" class="preview" aria-labelledby="preview-title" hidden>
+  <div class="preview-head">
+    <h2 id="preview-title">Podgląd</h2>
+    <button type="button" class="btn ghost small" id="preview-close" aria-label="Zamknij podgląd">Zamknij</button>
+  </div>
+  <div class="preview-body">
+    <div class="preview-canvas-wrap">
+      <canvas id="preview-canvas" aria-label="Podgląd strony faktury"></canvas>
+      <div class="pager">
+        <button type="button" class="btn ghost small" id="page-prev" aria-label="Poprzednia strona">‹</button>
+        <span id="page-label">1 / 1</span>
+        <button type="button" class="btn ghost small" id="page-next" aria-label="Następna strona">›</button>
+      </div>
+    </div>
+    <div class="preview-fields">
+      <h3>Pola</h3>
+      <dl id="preview-list"></dl>
+      <h3>Ostrzeżenia</h3>
+      <ul id="preview-warnings" class="warn-list"></ul>
+      <details id="raw-wrap">
+        <summary>Tekst odczytany z PDF-a</summary>
+        <pre id="raw-text"></pre>
+      </details>
+    </div>
+  </div>
+</aside>
+
+<div id="live" class="sr-only" role="status" aria-live="polite"></div>
+
+<footer>
+  <span>Tymoteusz Szkrobol · 2026</span>
+  <span>Statyczna strona, zero backendu. <a href="https://github.com/Szkrobol/ekstraktor-faktur">Kod na GitHubie</a>.</span>
+</footer>
+
+<script src="assets/core.js" defer></script>
+<script src="assets/app.js" defer></script>
 </body>
 </html>
