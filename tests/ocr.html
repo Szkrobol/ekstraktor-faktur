@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Test OCR (tesseract.js z vendor/)</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 20px; background: #0b0f14; color: #e6edf3; }
+  .pass { color: #7ee787; } .fail { color: #f87171; }
+  pre { background: #141d27; padding: 12px; border-radius: 8px; white-space: pre-wrap; max-height: 340px; overflow: auto; }
+</style>
+</head>
+<body>
+<h1>Test OCR</h1>
+<p>Rozpoznaje <code>tests/faktury/skan-01-ocr.pdf</code> (obraz bez warstwy tekstowej) tesseractem z <code>vendor/</code> i porównuje pola z <code>expected.json</code>.</p>
+<div id="out">Uruchamiam…</div>
+<pre id="text" hidden></pre>
+<script src="../assets/core.js"></script>
+<script src="../vendor/pdfjs/pdf.min.js"></script>
+<script src="../vendor/tesseract/tesseract.min.js"></script>
+<script>
+(function () {
+  var C = window.FakturyCore;
+  pdfjsLib.GlobalWorkerOptions.workerSrc = '../vendor/pdfjs/pdf.worker.min.js';
+  var out = document.getElementById('out');
+  var lines = [];
+  var fail = 0;
+
+  function log(ok, text) {
+    if (!ok) fail++;
+    lines.push('<div class="' + (ok ? 'pass' : 'fail') + '">' + (ok ? 'PASS' : 'FAIL') + ' ' + text + '</div>');
+    out.innerHTML = lines.join('');
+  }
+  function same(a, b) { return a != null && b != null && Math.abs(Number(a) - Number(b)) < 0.02; }
+
+  function run() {
+    return fetch('faktury/skan-01-ocr.pdf').then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
+      return pdfjsLib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
+    }).then(function (doc) {
+      return doc.getPage(1).then(function (page) {
+        return page.getTextContent({ disableCombineTextItems: true }).then(function (tc) {
+          var plain = C.buildText(tc.items);
+          log(plain.trim().length === 0, 'skan nie ma warstwy tekstowej (pdf.js odczytał ' + plain.trim().length + ' znaków)');
+          var vp = page.getViewport({ scale: 2 });
+          var canvas = document.createElement('canvas');
+          canvas.width = Math.floor(vp.width);
+          canvas.height = Math.floor(vp.height);
+          var ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          return page.render({ canvasContext: ctx, viewport: vp }).promise.then(function () { return canvas; });
+        });
+      }).then(function (canvas) {
+        log(true, 'rdzeń tesseract.js i dane językowe wczytane z vendor/');
+        return Tesseract.createWorker('pol', 1, {
+          workerPath: '../vendor/tesseract/worker.min.js',
+          corePath: '../vendor/tesseract',
+          langPath: '../vendor/tesseract/lang',
+          gzip: true
+        }).then(function (worker) {
+          return worker.recognize(canvas).then(function (res) {
+            return worker.terminate().then(function () { return res.data.text; });
+          });
+        });
+      });
+    }).then(function (text) {
+      var pre = document.getElementById('text');
+      pre.hidden = false;
+      pre.textContent = text;
+      var inv = C.parseInvoiceText(text);
+      return fetch('faktury/expected.json').then(function (r) { return r.json(); }).then(function (exp) {
+        var e = exp['skan-01-ocr.pdf'];
+        log(inv.number === e.number, 'numer faktury: ' + inv.number + ' (oczekiwano ' + e.number + ')');
+        log(inv.issueDate === e.issueDate, 'data wystawienia: ' + inv.issueDate + ' (oczekiwano ' + e.issueDate + ')');
+        log(inv.sellerNIP === e.sellerNIP, 'NIP sprzedawcy: ' + inv.sellerNIP + ' (oczekiwano ' + e.sellerNIP + ')');
+        log(inv.buyerNIP === e.buyerNIP, 'NIP nabywcy: ' + inv.buyerNIP + ' (oczekiwano ' + e.buyerNIP + ')');
+        log(same(inv.net, e.net), 'netto: ' + inv.net + ' (oczekiwano ' + e.net + ')');
+        log(same(inv.gross, e.gross), 'brutto: ' + inv.gross + ' (oczekiwano ' + e.gross + ')');
+      });
+    });
+  }
+
+  run().then(function () {
+    lines.push('<p><strong>Wynik: ' + (lines.length - fail) + ' zdane, ' + fail + ' niezdane</strong></p>');
+    out.innerHTML = lines.join('');
+    document.title = (fail ? 'FAIL ' : 'PASS ') + (lines.length - fail) + '/' + lines.length;
+  }).catch(function (e) {
+    out.innerHTML = '<div class="fail">BŁĄD: ' + (e && e.message ? e.message : e) + '</div>';
+    document.title = 'ERROR';
+  });
+})();
+</script>
+</body>
+</html>

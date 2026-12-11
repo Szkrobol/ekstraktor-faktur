@@ -792,6 +792,14 @@
     initPreview();
     initResize();
     render();
+
+    // Skrót do demo: ?przyklad=1 od razu wczytuje trzy przykładowe faktury.
+    try {
+      var params = new URLSearchParams(window.location.search);
+      if (params.get('przyklad') === '1') {
+        setTimeout(function () { $('#sample-btn').click(); }, 200);
+      }
+    } catch (e) { /* starsze przeglądarki bez URLSearchParams */ }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Test układu mobilnego (360 px)</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px; background: #0b0f14; color: #e6edf3; }
+  .pass { color: #7ee787; } .fail { color: #f87171; }
+  iframe { width: 360px; height: 800px; border: 1px solid #24313f; border-radius: 8px; background: #fff; }
+</style>
+</head>
+<body>
+<h1>Test układu mobilnego</h1>
+<p>Strona aplikacji w ramce 360 × 800 px, wczytane przykładowe faktury, potem pomiar szerokości.</p>
+<div id="out">Uruchamiam…</div>
+<iframe id="frame" src="../index.html?przyklad=1" title="Aplikacja w widoku 360 px"></iframe>
+<script>
+(function () {
+  var out = document.getElementById('out');
+  var frame = document.getElementById('frame');
+  var lines = [];
+  var fail = 0;
+
+  function log(ok, text) {
+    if (!ok) fail++;
+    lines.push('<div class="' + (ok ? 'pass' : 'fail') + '">' + (ok ? 'PASS' : 'FAIL') + ' ' + text + '</div>');
+    out.innerHTML = lines.join('');
+    document.title = (fail ? 'FAIL ' : 'PASS ') + lines.length;
+  }
+
+  frame.addEventListener('load', function () {
+    setTimeout(function () {
+      var doc;
+      try { doc = frame.contentDocument; } catch (e) { log(false, 'brak dostępu do ramki: ' + e.message); return; }
+      if (!doc) { log(false, 'brak dokumentu w ramce'); return; }
+
+      var de = doc.documentElement;
+      log(de.scrollWidth <= 361, 'brak poziomego przewijania strony (scrollWidth=' + de.scrollWidth + ' px, okno 360 px)');
+
+      var tableWrap = doc.getElementById('results-table-wrap');
+      var cards = doc.getElementById('results-cards');
+      log(!!cards && cards.hidden === false, 'wyniki pokazane jako karty');
+      log(!!tableWrap && tableWrap.hidden === true, 'tabela ukryta na małym ekranie');
+
+      var summary = doc.getElementById('summary-panel');
+      log(!!summary && summary.hidden === false, 'podsumowanie widoczne po wczytaniu faktur');
+
+      var rows = cards ? cards.querySelectorAll('li').length : 0;
+      log(rows === 3, 'trzy karty faktur (jest ' + rows + ')');
+
+      var wide = [];
+      Array.prototype.forEach.call(doc.querySelectorAll('.card-grid, .panel, .tile, .dropzone'), function (node) {
+        var r = node.getBoundingClientRect();
+        if (r.right > 361.5 || r.left < -0.5) wide.push((node.className || node.id) + ' (' + Math.round(r.left) + '–' + Math.round(r.right) + ')');
+      });
+      log(wide.length === 0, 'żaden blok nie wystaje poza 360 px' + (wide.length ? ': ' + wide.join(', ') : ''));
+
+      var inputs = doc.querySelectorAll('.cards input');
+      var unlabeled = 0;
+      Array.prototype.forEach.call(inputs, function (i) { if (!i.getAttribute('aria-label')) unlabeled++; });
+      log(unlabeled === 0, 'wszystkie pola w kartach mają etykietę (bez etykiety: ' + unlabeled + ')');
+
+      lines.push('<p><strong>Wynik: ' + (lines.length - fail) + ' zdane, ' + fail + ' niezdane</strong></p>');
+      out.innerHTML = lines.join('');
+      document.title = (fail ? 'FAIL ' : 'PASS ') + (lines.length - fail) + '/' + lines.length;
+    }, 9000);
+  });
+})();
+</script>
+</body>
+</html>
